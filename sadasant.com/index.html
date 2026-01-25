@@ -1,0 +1,2051 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Daniel Rodríguez [sadasant]</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #000;
+      --text: #fff;
+      --accent: #ff2d3c;
+      --dim: #777;
+      --steel: #333;
+      --card-bg: rgba(255, 255, 255, 0.03);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      /* Ensure no clipping at edges */
+      overflow-x: hidden;
+      background: var(--bg);
+    }
+
+    /* iOS Safari 100vh fix */
+    @supports (height: 100dvh) {
+      :root {
+        --vh-full: 100dvh;
+      }
+    }
+    @supports not (height: 100dvh) {
+      :root {
+        --vh-full: 100vh;
+      }
+    }
+
+    html {
+      scroll-behavior: smooth;
+      font-size: clamp(14px, 1.5vw, 18px);
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Space Grotesk', sans-serif;
+      overflow-x: hidden;
+      min-height: 150vh;
+      line-height: 1.6;
+    }
+
+    /* WebGL Canvas */
+    #canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    /* ============================================
+       PHASE A: Bio Screen
+       ============================================ */
+    .bio-screen {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: var(--vh-full);
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      pointer-events: none;
+      opacity: 1;
+      transition: opacity 0.6s ease;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    }
+
+    .bio-screen.hidden {
+      opacity: 0;
+    }
+
+    .bio-avatar {
+      width: clamp(140px, 20vw, 200px);
+      height: clamp(140px, 20vw, 200px);
+      border-radius: 50%;
+      border: 3px solid var(--accent);
+      box-shadow:
+        0 0 60px rgba(255, 45, 60, 0.25),
+        0 0 120px rgba(255, 45, 60, 0.1);
+      margin-bottom: 2rem;
+      object-fit: cover;
+      /* Initial state: emerge from liquid */
+      opacity: 0;
+      transform: scale(0.3);
+      filter: blur(10px);
+      animation: avatarEmerge 1.2s cubic-bezier(0.34, 1.56, 0.64, 1) 0.3s forwards;
+    }
+
+    @keyframes avatarEmerge {
+      0% {
+        opacity: 0;
+        transform: scale(0.3);
+        filter: blur(10px);
+        box-shadow:
+          0 0 60px rgba(255, 45, 60, 0),
+          0 0 120px rgba(255, 45, 60, 0);
+      }
+      50% {
+        opacity: 1;
+        filter: blur(0px);
+      }
+      70% {
+        transform: scale(1.08);
+        box-shadow:
+          0 0 80px rgba(255, 45, 60, 0.5),
+          0 0 160px rgba(255, 45, 60, 0.3);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1);
+        filter: blur(0px);
+        box-shadow:
+          0 0 60px rgba(255, 45, 60, 0.25),
+          0 0 120px rgba(255, 45, 60, 0.1);
+      }
+    }
+
+    .bio-name {
+      opacity: 0;
+      transform: translateY(20px);
+      animation: textReveal 0.8s ease-out 0.8s forwards;
+    }
+
+    .bio-handle {
+      opacity: 0;
+      transform: translateY(20px);
+      animation: textReveal 0.8s ease-out 1s forwards;
+    }
+
+    .bio-text {
+      opacity: 0;
+      transform: translateY(20px);
+      animation: textReveal 0.8s ease-out 1.2s forwards;
+    }
+
+    .scroll-hint {
+      opacity: 0;
+      animation: textReveal 0.8s ease-out 1.6s forwards;
+    }
+
+    @keyframes textReveal {
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Scroll hint pulses after reveal */
+    .scroll-hint {
+      animation: textReveal 0.8s ease-out 1.6s forwards, pulse 2s ease-in-out 2.4s infinite;
+    }
+
+    .bio-name {
+      font-size: clamp(2.5rem, 6vw, 4.5rem);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      margin-bottom: 0.5rem;
+    }
+
+    .bio-handle {
+      color: var(--accent);
+      font-size: clamp(1.1rem, 2.5vw, 1.5rem);
+      font-weight: 500;
+      margin-bottom: 2rem;
+      letter-spacing: 0.05em;
+    }
+
+    .bio-text {
+      max-width: 600px;
+      text-align: center;
+      color: var(--dim);
+      font-size: clamp(1rem, 2vw, 1.25rem);
+      font-weight: 300;
+      line-height: 1.8;
+      padding: 0 2rem;
+    }
+
+    .scroll-hint {
+      position: absolute;
+      bottom: 3rem;
+      font-size: 0.875rem;
+      color: var(--dim);
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+    }
+
+    .scroll-hint::after {
+      content: '';
+      display: block;
+      width: 1px;
+      height: 40px;
+      background: linear-gradient(to bottom, var(--dim), transparent);
+      margin: 1rem auto 0;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 0.4; }
+      50% { opacity: 1; }
+    }
+
+    /* ============================================
+       PHASE C: Triptych
+       ============================================ */
+    .triptych {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: var(--vh-full);
+      z-index: 5;
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 0;
+      padding: 0;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+      pointer-events: none;
+    }
+
+    .triptych.visible {
+      pointer-events: auto;
+    }
+
+    /* Each column has its own entrance animation */
+    .triptych-column {
+      opacity: 0;
+      filter: blur(8px);
+    }
+
+    /* Left column - slides from left */
+    .triptych-column:nth-child(1) {
+      transform: translateX(-100px) scale(0.95);
+      transition: none;
+    }
+
+    /* Center column - rises from below */
+    .triptych-column:nth-child(2) {
+      transform: translateY(60px) scale(0.95);
+      transition: none;
+    }
+
+    /* Right column - slides from right */
+    .triptych-column:nth-child(3) {
+      transform: translateX(100px) scale(0.95);
+      transition: none;
+    }
+
+    /* Animated states when visible */
+    .triptych.visible .triptych-column:nth-child(1) {
+      opacity: 1;
+      transform: translateX(0) scale(1);
+      filter: blur(0px);
+      transition:
+        opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0s,
+        transform 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0s,
+        filter 0.5s ease 0.1s,
+        background 1.2s ease-out;
+    }
+
+    .triptych.visible .triptych-column:nth-child(2) {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      filter: blur(0px);
+      transition:
+        opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.15s,
+        transform 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.15s,
+        filter 0.5s ease 0.25s,
+        background 1.2s ease-out;
+    }
+
+    .triptych.visible .triptych-column:nth-child(3) {
+      opacity: 1;
+      transform: translateX(0) scale(1);
+      filter: blur(0px);
+      transition:
+        opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.3s,
+        transform 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.3s,
+        filter 0.5s ease 0.4s,
+        background 1.2s ease-out;
+    }
+
+    .triptych-column {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: clamp(2rem, 4vw, 3rem);
+      padding: clamp(3rem, 6vw, 5rem) clamp(2rem, 4vw, 4rem);
+      border-left: 1px solid var(--steel);
+      position: relative;
+      background: transparent;
+      height: 100%;
+    }
+
+    /* Piano note hover effect - only when visible */
+    .triptych.visible .triptych-column:hover {
+      background: rgba(0, 0, 0, 0.5);
+      transition:
+        opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+        transform 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+        filter 0.5s ease,
+        background 0.15s ease-out !important; /* Fast attack on hover */
+    }
+
+    .triptych.visible .triptych-column.struck {
+      background: rgba(0, 0, 0, 0.6);
+      transition:
+        opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+        transform 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+        filter 0.5s ease,
+        background 0.08s ease-out !important; /* Even faster on click */
+    }
+
+    .triptych-column:first-child {
+      border-left: none;
+    }
+
+    /* Section titles - BOLD */
+    .section-title {
+      font-size: clamp(0.75rem, 2vw, 0.875rem);
+      font-weight: 600;
+      color: var(--accent);
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      margin-bottom: 1.5rem;
+      position: relative;
+      padding-bottom: 1rem;
+    }
+
+    .section-title::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 3rem;
+      height: 2px;
+      background: var(--accent);
+    }
+
+    /* Links - BOLD */
+    .links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    .links a {
+      color: var(--text);
+      text-decoration: none;
+      padding: 0.875rem 1.5rem;
+      border: 2px solid var(--steel);
+      font-size: clamp(0.875rem, 1.5vw, 1rem);
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      transition: all 0.3s ease;
+    }
+
+    .links a:hover {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--bg);
+      transform: translateY(-2px);
+    }
+
+    /* Bio in triptych */
+    .triptych-bio {
+      color: var(--dim);
+      font-size: clamp(0.9rem, 1.5vw, 1rem);
+      font-weight: 300;
+      line-height: 1.8;
+      margin-top: 1rem;
+    }
+
+    .triptych-bio a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 400;
+    }
+
+    .triptych-bio a:hover {
+      text-decoration: underline;
+    }
+
+    /* Cards - BOLD */
+    .cards {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .card {
+      padding: clamp(1.25rem, 2.5vw, 1.75rem);
+      background: var(--card-bg);
+      border-left: 3px solid var(--steel);
+      transition: all 0.3s ease;
+    }
+
+    .card:hover {
+      border-color: var(--accent);
+      background: rgba(255, 45, 60, 0.05);
+      transform: translateX(4px);
+    }
+
+    .card a {
+      color: var(--text);
+      text-decoration: none;
+      font-size: clamp(1rem, 1.8vw, 1.2rem);
+      font-weight: 600;
+      display: block;
+      margin-bottom: 0.5rem;
+      line-height: 1.4;
+    }
+
+    .card a:hover {
+      color: var(--accent);
+    }
+
+    .card .meta {
+      font-size: clamp(0.75rem, 1.2vw, 0.875rem);
+      color: var(--dim);
+      font-weight: 400;
+    }
+
+    .card .repo-desc,
+    .card .card-excerpt {
+      display: block;
+      margin-bottom: 0.25rem;
+      line-height: 1.5;
+    }
+
+    .card .repo-stats,
+    .card .card-date {
+      opacity: 0.7;
+    }
+
+    /* Book cards with covers */
+    .book-card {
+      display: flex;
+      gap: 1rem;
+      align-items: flex-start;
+    }
+
+    .book-cover {
+      width: 50px;
+      height: auto;
+      border-radius: 2px;
+      flex-shrink: 0;
+      /* Metallic silver treatment */
+      filter: grayscale(100%) contrast(1.2) brightness(1.1);
+      box-shadow:
+        0 0 8px rgba(180, 180, 200, 0.3),
+        0 0 20px rgba(140, 140, 160, 0.15),
+        0 2px 8px rgba(0, 0, 0, 0.4);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      transition: all 0.3s ease;
+    }
+
+    .book-cover:hover {
+      filter: grayscale(60%) contrast(1.3) brightness(1.2);
+      box-shadow:
+        0 0 12px rgba(200, 200, 220, 0.4),
+        0 0 30px rgba(160, 160, 180, 0.2),
+        0 4px 12px rgba(0, 0, 0, 0.5);
+    }
+
+    .book-info {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .book-title {
+      font-size: clamp(0.9rem, 1.5vw, 1.1rem);
+      font-weight: 500;
+      color: var(--text);
+      line-height: 1.4;
+    }
+
+    .book-author {
+      font-size: clamp(0.75rem, 1.2vw, 0.875rem);
+      color: var(--dim);
+      font-weight: 400;
+    }
+
+    .card span {
+      font-size: clamp(1rem, 1.8vw, 1.2rem);
+      color: var(--text);
+      font-weight: 500;
+      line-height: 1.4;
+    }
+
+    /* Compact repo grid */
+    .repo-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .repo-chip {
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+      padding: 0.6rem 0.9rem;
+      background: var(--card-bg);
+      border-left: 2px solid var(--steel);
+      text-decoration: none;
+      transition: all 0.2s ease;
+      min-width: 0;
+      flex: 1 1 calc(50% - 0.5rem);
+      max-width: calc(50% - 0.25rem);
+    }
+
+    .repo-chip:hover {
+      border-color: var(--accent);
+      background: rgba(255, 45, 60, 0.05);
+    }
+
+    .repo-name {
+      color: var(--text);
+      font-size: clamp(0.8rem, 1.3vw, 0.95rem);
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .repo-chip:hover .repo-name {
+      color: var(--accent);
+    }
+
+    .repo-meta {
+      color: var(--dim);
+      font-size: clamp(0.65rem, 1vw, 0.75rem);
+      font-weight: 400;
+    }
+
+    @media (max-width: 768px) {
+      .repo-chip {
+        flex: 1 1 100%;
+        max-width: 100%;
+      }
+    }
+
+    /* Misc content */
+    .misc-content {
+      font-size: clamp(1rem, 1.5vw, 1.1rem);
+      color: var(--dim);
+      line-height: 1.8;
+    }
+
+    .misc-content a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    .misc-content a:hover {
+      text-decoration: underline;
+    }
+
+    /* Sticky gravatar at top when scrolled */
+    .sticky-avatar {
+      position: fixed;
+      top: 1.5rem;
+      left: 1.5rem;
+      z-index: 100;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: 2px solid var(--accent);
+      box-shadow: 0 0 20px rgba(255, 45, 60, 0.3);
+      opacity: 0;
+      transform: scale(0.8);
+      pointer-events: none;
+      transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+
+    .sticky-avatar.visible {
+      opacity: 1;
+      transform: scale(1);
+      pointer-events: auto;
+    }
+
+    /* Toggle button */
+    .toggle-mode {
+      position: fixed;
+      top: 1.5rem;
+      right: 1.5rem;
+      z-index: 100;
+      background: rgba(0, 0, 0, 0.9);
+      border: 2px solid var(--steel);
+      color: var(--dim);
+      padding: 0.75rem 1.25rem;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.15em;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      text-transform: uppercase;
+    }
+
+    .toggle-mode:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    /* Default mode */
+    body.default-mode #canvas {
+      display: none;
+    }
+
+    body.default-mode .bio-screen {
+      position: relative;
+      height: auto;
+      min-height: var(--vh-full);
+      padding: 6rem 2rem;
+      padding-top: calc(6rem + env(safe-area-inset-top));
+      padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+    }
+
+    body.default-mode .bio-screen.hidden {
+      display: flex; /* Override hidden in default mode */
+    }
+
+    body.default-mode .scroll-hint {
+      display: none; /* No scroll hint needed in default mode */
+    }
+
+    body.default-mode .sticky-avatar {
+      display: none;
+    }
+
+    /* Reset all animations in default mode */
+    body.default-mode .bio-avatar,
+    body.default-mode .bio-name,
+    body.default-mode .bio-handle,
+    body.default-mode .bio-text,
+    body.default-mode .scroll-hint {
+      opacity: 1;
+      transform: none;
+      filter: none;
+      animation: none;
+    }
+
+    body.default-mode .triptych {
+      position: relative;
+      pointer-events: auto;
+      min-height: var(--vh-full);
+      height: auto;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    body.default-mode .triptych-column {
+      opacity: 1;
+      transform: none;
+      filter: none;
+      transition: background 0.3s ease;
+    }
+
+    body.default-mode {
+      min-height: auto;
+    }
+
+    /* ============================================
+       MOBILE / RESPONSIVE
+       ============================================ */
+    @media (max-width: 1024px) {
+      .triptych {
+        grid-template-columns: 1fr 1fr;
+        height: auto;
+        min-height: var(--vh-full);
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      .triptych-column:nth-child(3) {
+        grid-column: span 2;
+        border-left: none;
+        border-top: 1px solid var(--steel);
+      }
+
+      /* Reduce animation distances on tablets */
+      .triptych-column:nth-child(1) {
+        transform: translateX(-60px) scale(0.97);
+      }
+      .triptych-column:nth-child(3) {
+        transform: translateX(60px) scale(0.97);
+      }
+    }
+
+    @media (max-width: 768px) {
+      html {
+        font-size: clamp(15px, 4vw, 18px);
+      }
+
+      body {
+        min-height: auto; /* Let content determine height on mobile */
+      }
+
+      /* On mobile, triptych becomes part of document flow for natural scrolling */
+      .triptych {
+        position: relative;
+        grid-template-columns: 1fr;
+        height: auto;
+        min-height: auto;
+      }
+
+      .triptych-column {
+        border-left: none;
+        border-bottom: 1px solid var(--steel);
+        padding: clamp(2.5rem, 6vw, 4rem) clamp(1.5rem, 5vw, 2rem);
+        height: auto; /* Allow natural height on mobile */
+      }
+
+      .triptych-column:last-child {
+        border-bottom: none;
+        padding-bottom: calc(2rem + env(safe-area-inset-bottom));
+      }
+
+      .triptych-column:nth-child(3) {
+        grid-column: auto;
+        border-top: none;
+      }
+
+      /* Smaller animation distances on mobile */
+      .triptych-column:nth-child(1),
+      .triptych-column:nth-child(3) {
+        transform: translateX(0) translateY(40px) scale(0.98);
+      }
+      .triptych-column:nth-child(2) {
+        transform: translateY(40px) scale(0.98);
+      }
+
+      /* Reduce blur on mobile for performance */
+      .triptych-column {
+        filter: blur(4px);
+      }
+      .triptych.visible .triptych-column:nth-child(1),
+      .triptych.visible .triptych-column:nth-child(2),
+      .triptych.visible .triptych-column:nth-child(3) {
+        filter: blur(0px);
+      }
+
+      .links {
+        gap: 0.5rem;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .links a {
+        padding: 0.75rem 0.5rem;
+        text-align: center;
+        min-height: 44px;
+        font-size: clamp(0.75rem, 3vw, 0.875rem);
+      }
+
+      .section-title {
+        margin-bottom: 1.25rem;
+      }
+
+      .bio-avatar {
+        width: 120px;
+        height: 120px;
+      }
+
+      .bio-name {
+        font-size: 2.25rem;
+      }
+
+      .scroll-hint {
+        bottom: calc(2rem + env(safe-area-inset-bottom));
+      }
+
+      /* Bio screen flows naturally on mobile */
+      .bio-screen {
+        position: relative;
+        min-height: var(--vh-full);
+        height: auto;
+      }
+
+      /* Add breathing room at top of triptych on mobile */
+      .triptych-column:first-child {
+        padding-top: calc(5rem + env(safe-area-inset-top));
+      }
+
+      .bio-screen.hidden {
+        display: none;
+      }
+
+      /* Triptych always visible on mobile - natural scroll flow */
+      .triptych {
+        pointer-events: auto;
+      }
+
+      .triptych .triptych-column {
+        opacity: 1;
+        transform: none;
+        filter: none;
+        transition: none;
+      }
+
+      /* Adjust fixed elements for mobile */
+      .sticky-avatar {
+        top: calc(1rem + env(safe-area-inset-top));
+        left: 1rem;
+        width: 40px;
+        height: 40px;
+      }
+
+      .toggle-mode {
+        top: calc(1rem + env(safe-area-inset-top));
+        right: 1rem;
+        padding: 0.6rem 1rem;
+        font-size: 0.65rem;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .links {
+        grid-template-columns: 1fr 1fr; /* Keep 2 columns even on small screens */
+      }
+
+      .links a {
+        min-height: 48px;
+        padding: 0.75rem 0.25rem;
+        font-size: 0.7rem;
+      }
+
+      .card {
+        padding: 1rem;
+        min-height: 44px;
+      }
+
+      .bio-text {
+        padding: 0 1rem;
+      }
+    }
+
+    /* Touch device: disable hover effects that stick */
+    @media (hover: none) and (pointer: coarse) {
+      .triptych.visible .triptych-column:hover {
+        background: transparent;
+      }
+
+      .links a:hover {
+        transform: none;
+      }
+
+      .card:hover {
+        transform: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="canvas"></canvas>
+
+  <!-- Sticky avatar when scrolled -->
+  <img src="https://www.gravatar.com/avatar/d4309fc28933672ade396db9f936aa07?s=96" alt="Daniel Rodriguez" class="sticky-avatar" id="stickyAvatar">
+
+
+  <!-- Phase A: Bio Screen -->
+  <div class="bio-screen" id="bioScreen">
+    <img src="https://www.gravatar.com/avatar/d4309fc28933672ade396db9f936aa07?s=400" alt="Daniel Rodriguez" class="bio-avatar">
+    <h1 class="bio-name">Daniel Rodriguez</h1>
+    <div class="bio-handle">@sadasant</div>
+    <p class="bio-text">
+      I'm a technical architect and writer based in Miami. My work spans distributed systems,
+      AI infrastructure, and the organizational structures that surround them—I keep finding
+      the places where technical problems turn out to be coordination problems in disguise.
+    </p>
+    <div class="scroll-hint">Scroll</div>
+  </div>
+
+  <!-- Phase C: Triptych -->
+  <div class="triptych" id="triptych">
+    <!-- Left Column: Links + Bio -->
+    <div class="triptych-column">
+      <div>
+        <h2 class="section-title">Connect</h2>
+        <div class="links">
+          <a href="https://X.com/sadasant">X</a>
+          <a href="https://github.com/sadasant">GitHub</a>
+          <a href="https://linkedin.com/in/sadasant">LinkedIn</a>
+          <a href="https://medium.com/sadasant">Medium</a>
+          <a href="https://soundcloud.com/sadasant">SoundCloud</a>
+          <a href="https://berserk.tech/">Berserk</a>
+          <a href="https://handle.me/dr">$dr</a>
+          <a href="#" id="email-link" class="email-link">Email</a>
+        </div>
+      </div>
+      <div>
+        <h2 class="section-title">About</h2>
+        <p class="triptych-bio">
+          I'm a technical architect and writer based in Miami. My work spans distributed systems,
+          AI infrastructure, and the organizational structures that surround them—I keep finding
+          the places where technical problems turn out to be coordination problems in disguise.
+          I write about mathematics, economics, and the texture of complex systems at
+          <a href="https://medium.com/sadasant">Medium</a>. Previously at Microsoft, Anaconda,
+          and various startups in various states of becoming.
+        </p>
+      </div>
+    </div>
+
+    <!-- Center Column: Writing + Reading -->
+    <div class="triptych-column">
+      <div>
+        <h2 class="section-title">Writing</h2>
+        <div class="cards" id="medium-posts">
+          <div class="card"><span class="meta">Loading...</span></div>
+        </div>
+      </div>
+      <div>
+        <h2 class="section-title">Reading</h2>
+        <div class="cards" id="goodreads-updates">
+          <div class="card"><span class="meta">Loading...</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Code + Misc -->
+    <div class="triptych-column">
+      <div>
+        <h2 class="section-title">Code</h2>
+        <div class="cards" id="github-activity">
+          <div class="card"><span class="meta">Loading...</span></div>
+        </div>
+      </div>
+      <div>
+        <h2 class="section-title">Misc</h2>
+        <p class="misc-content">
+          sadasant: A misspelling of <a href="https://www.learnsanskrit.cc/translate?search=sadasat">सदसत्</a> by 10-year-old me.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <button class="toggle-mode" id="toggleMode">Default</button>
+
+  <script>
+    // ============================================
+    // WebGL Setup
+    // ============================================
+    const canvas = document.getElementById('canvas');
+    const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+
+    let webglEnabled = !!gl;
+
+    if (!gl) {
+      console.warn('WebGL not supported, falling back to default mode');
+      document.body.classList.add('default-mode');
+    }
+
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+
+    const isMobile = /Android|webOS|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    const scale = isMobile ? 0.6 : 1.0;
+
+    function resize() {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      if (gl) {
+        canvas.width = width * scale;
+        canvas.height = height * scale;
+        gl.viewport(0, 0, canvas.width, canvas.height);
+      }
+    }
+
+    resize();
+    window.addEventListener('resize', resize);
+
+    // ============================================
+    // Shaders - Real liquid pour with gravity
+    // ============================================
+    const vertexShaderSource = `
+      attribute vec2 a_position;
+      void main() {
+        gl_Position = vec4(a_position, 0.0, 1.0);
+      }
+    `;
+
+    const fragmentShaderSource = `
+      precision highp float;
+      uniform vec2 u_resolution;
+      uniform float u_time;
+      uniform vec2 u_mouse;
+      uniform float u_pulse;
+      uniform vec2 u_lightCenter;
+      uniform float u_lightIntensity;
+      uniform float u_pourProgress;
+      uniform vec2 u_orbCenter;
+      uniform float u_redLightActive;
+      uniform float u_calmFactor;
+      uniform float u_entityStir; // Entity stirring from below (0-1)
+
+      float hash(vec2 p) {
+        return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
+      }
+
+      float noise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        float a = hash(i);
+        float b = hash(i + vec2(1.0, 0.0));
+        float c = hash(i + vec2(0.0, 1.0));
+        float d = hash(i + vec2(1.0, 1.0));
+        return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+      }
+
+      float fbm(vec2 p) {
+        float value = 0.0;
+        float amplitude = 0.5;
+        float frequency = 1.0;
+        for(int i = 0; i < 5; i++) {
+          value += amplitude * noise(p * frequency);
+          frequency *= 2.0;
+          amplitude *= 0.5;
+        }
+        return value;
+      }
+
+      vec2 curl(vec2 p) {
+        float eps = 0.1;
+        float n1 = fbm(p + vec2(eps, 0.0));
+        float n2 = fbm(p - vec2(eps, 0.0));
+        float n3 = fbm(p + vec2(0.0, eps));
+        float n4 = fbm(p - vec2(0.0, eps));
+        return vec2(n3 - n4, n2 - n1) / (2.0 * eps);
+      }
+
+      void main() {
+        vec2 uv = gl_FragCoord.xy / u_resolution;
+
+        // ========================================
+        // FLUID TEXTURE - Always fullscreen, always flowing
+        // Calmer when all systems synced
+        // ========================================
+        float timeScale = mix(1.0, 0.4, u_calmFactor); // Slower when calm
+        float flowScale = mix(0.5, 0.25, u_calmFactor); // Less turbulent when calm
+
+        vec2 p = uv * 3.0;
+        vec2 flow = curl(p + u_time * 0.1 * timeScale);
+        vec2 flowRaw = curl(p + u_time * 0.1); // Uncalmed flow for the red light entity
+        p += flow * flowScale;
+
+        float n1 = fbm(p * 1.5 + vec2(sin(u_time * 0.12 * timeScale), cos(u_time * 0.15 * timeScale)) * 2.0);
+        float n2 = fbm(p * 3.0 + vec2(cos(u_time * 0.08 * timeScale), sin(u_time * 0.11 * timeScale)) * 1.5 + vec2(100.0));
+        float n3 = fbm(p * 0.8 + vec2(sin(u_time * 0.05 * timeScale), -cos(u_time * 0.06 * timeScale)) * 1.0 + vec2(200.0));
+
+        float combined = n1 * 0.5 + n2 * 0.3 + n3 * 0.2;
+
+        vec2 displacement = curl(p * 2.0 + vec2(cos(u_time * 0.06), sin(u_time * 0.07)) * 0.8) * 0.3;
+        float displaced = fbm(p * 1.2 + displacement);
+        combined = mix(combined, displaced, 0.6);
+
+        float sharpened = pow(combined, 1.2);
+        float boundary1 = smoothstep(0.38, 0.42, sharpened) * (1.0 - smoothstep(0.42, 0.46, sharpened));
+        float boundary2 = smoothstep(0.54, 0.58, sharpened) * (1.0 - smoothstep(0.58, 0.62, sharpened));
+        float boundary3 = smoothstep(0.28, 0.32, sharpened) * (1.0 - smoothstep(0.32, 0.36, sharpened));
+        sharpened += (boundary1 + boundary2 + boundary3) * 0.15;
+        combined = smoothstep(0.25, 0.75, sharpened);
+
+        // Surface shading
+        float greyVariation = fbm(p * 2.5 + u_time * 0.06 + vec2(1000.0));
+        greyVariation = greyVariation * 0.6 + 0.4;
+
+        float opacityNoise = fbm(p * 4.0 + u_time * 0.08);
+        float opacity = smoothstep(0.2, 0.8, combined * (0.85 + opacityNoise * 0.3));
+
+        float eps = 0.02;
+        float dx = fbm(p + vec2(eps, 0.0) + vec2(sin(u_time * 0.12), cos(u_time * 0.15)) * 2.0) -
+                  fbm(p - vec2(eps, 0.0) + vec2(sin(u_time * 0.12), cos(u_time * 0.15)) * 2.0);
+        float dy = fbm(p + vec2(0.0, eps) + vec2(sin(u_time * 0.12), cos(u_time * 0.15)) * 2.0) -
+                  fbm(p - vec2(0.0, eps) + vec2(sin(u_time * 0.12), cos(u_time * 0.15)) * 2.0);
+
+        vec3 normal = normalize(vec3(-dx * 3.0, -dy * 3.0, 1.0));
+        vec3 lightDir = normalize(vec3(0.4, 0.3, 1.0));
+        float surfaceLighting = max(0.0, dot(normal, lightDir));
+        surfaceLighting = pow(surfaceLighting, 2.0);
+
+        float heightGradient = smoothstep(0.0, 1.0, uv.y);
+        heightGradient = pow(heightGradient, 1.5);
+
+        float dissolve = fbm(vec2(uv.x * 3.0, uv.y * 1.5) + u_time * 0.05);
+        dissolve = smoothstep(0.3, 0.7, dissolve);
+        heightGradient *= (0.6 + dissolve * 0.4);
+        surfaceLighting *= heightGradient;
+
+        float lightVariation = fbm(p * 5.0 - u_time * 0.12 + vec2(600.0));
+        lightVariation = smoothstep(0.4, 0.8, lightVariation);
+        surfaceLighting *= lightVariation;
+
+        // ========================================
+        // TOPOGRAPHIC TO LIQUID TRANSITION
+        // Start: sharp contour lines (#999 on black)
+        // End: full liquid with all gradients
+        // ========================================
+
+        // Reveal progress
+        float topoToLiquid = smoothstep(0.0, 0.7, u_pourProgress);  // Main transition
+        float fullReveal = smoothstep(0.5, 1.0, u_pourProgress);    // Final richness
+
+        // ========================================
+        // INITIAL STATE: Dim, low-contrast liquid
+        // ========================================
+
+        // Very low contrast version of the liquid shape
+        // Just subtle undulations, not sharp lines
+        float dimLiquid = smoothstep(0.3, 0.7, combined);  // Soft gradient
+
+        // Initial color: very dim grey, low contrast
+        // Max brightness ~0.15 (#262626), fading to black
+        vec3 initialColor = vec3(dimLiquid * 0.15);
+
+        // ========================================
+        // FULL LIQUID COLORS
+        // ========================================
+
+        vec3 pureBlack = vec3(0.0);
+        vec3 surfaceBase = vec3(32.0, 36.0, 42.0) / 255.0;
+        vec3 surfaceHighlight = vec3(102.0, 102.0, 102.0) / 255.0;
+        vec3 surfaceDark = vec3(8.0, 8.0, 12.0) / 255.0;
+
+        float highlightIntensity = surfaceLighting * heightGradient;
+
+        vec3 liquidColor = mix(surfaceDark, surfaceBase, opacity * 0.7);
+        liquidColor = mix(liquidColor, liquidColor * (1.0 + heightGradient * 0.4), 0.5);
+        liquidColor = mix(liquidColor, surfaceHighlight, highlightIntensity * 0.5);
+        liquidColor *= greyVariation * 0.9;
+
+        // Highlights
+        float highlights = fbm(p * 5.0 - u_time * 0.12 + vec2(600.0));
+        highlights = smoothstep(0.85, 0.98, highlights) * highlightIntensity;
+        liquidColor += vec3(highlights * 0.25);
+
+        // ========================================
+        // BLEND: Dim initial → Full liquid
+        // ========================================
+
+        // Start with dim grey, transition to full liquid
+        vec3 surfaceColor = mix(initialColor, liquidColor, topoToLiquid);
+
+        // Add depth as full reveal completes
+        surfaceColor = mix(surfaceColor, surfaceColor * (1.0 + heightGradient * 0.2), fullReveal);
+
+        vec3 color = surfaceColor;
+
+        // ========================================
+        // ENTITY STIR (something vast notices from below)
+        // Not a spotlight - a massive presence barely felt
+        // ========================================
+        if (u_entityStir > 0.001) {
+          vec3 redLight = vec3(255.0, 45.0, 60.0) / 255.0;
+
+          // Very slow rise and sink - something huge moves slowly
+          // Stir 0→0.4: rising, 0.4→1.0: sinking back
+          float risePhase = smoothstep(0.0, 0.4, u_entityStir);
+          float sinkPhase = smoothstep(0.4, 1.0, u_entityStir);
+
+          // Extra smooth easing - glacial, inevitable movement
+          float easedRise = risePhase * risePhase * risePhase; // cubic ease-in
+          float easedSink = 1.0 - pow(1.0 - sinkPhase, 3.0); // cubic ease-out
+
+          // Position: barely crests the bottom of the screen
+          // Something huge - its "top" just barely becomes visible
+          float entityY = -0.6 + easedRise * 0.35 - easedSink * 0.35;
+
+          // Very subtle drift - it's so big it barely moves horizontally
+          float xDrift = sin(u_time * 0.1) * 0.03;
+          vec2 presenceCenter = vec2(0.5 + xDrift, entityY);
+
+          // Intensity: very faint, like sensing something in peripheral vision
+          // Peaks around 0.15-0.2, never bright
+          float stirIntensity = easedRise * (1.0 - easedSink) * 0.18;
+
+          // === VAST DIFFUSE PRESENCE (not a focused spotlight) ===
+
+          vec2 toPresence = uv - presenceCenter;
+
+          // Refraction through fluid - the presence distorts through the liquid
+          vec2 flowDisplacement = flowRaw * 0.12;
+          toPresence += flowDisplacement;
+
+          // VERY wide spread - this thing is enormous
+          // Horizontal spread much wider than vertical (like looking at the top of something huge)
+          vec2 scaledOffset = vec2(toPresence.x * 0.3, toPresence.y * 0.8);
+          float distToPresence = length(scaledOffset);
+
+          // Extremely soft falloff - no hard edges, just a vast gradient
+          float presenceRadius = 1.2;
+          float presenceFalloff = 1.0 - smoothstep(0.0, presenceRadius, distToPresence);
+          presenceFalloff = pow(presenceFalloff, 0.6); // Even softer falloff
+
+          // Modulate by fluid - the presence is felt THROUGH the liquid
+          float fluidDensity = combined;
+          float transmission = mix(0.3, 0.8, 1.0 - fluidDensity * 0.5);
+
+          // Very subtle turbulence - massive things don't flicker
+          float turbulence = fbm(uv * 1.5 + flowDisplacement * 0.3 + u_time * 0.01);
+
+          // Final presence intensity
+          float presenceMask = presenceFalloff * transmission * stirIntensity;
+          presenceMask *= (0.95 + turbulence * 0.05); // Barely any flicker
+
+          // The glow - deep, diffuse, eerie
+          // No hotspots, no bright center - just an even, unsettling warmth
+          vec3 presenceGlow = redLight * presenceMask * (1.0 - opacity * 0.4);
+
+          // Slight color shift at the edges - darker red, almost brown
+          float edgeDarkening = smoothstep(0.0, 0.8, distToPresence);
+          presenceGlow *= mix(vec3(1.0), vec3(0.7, 0.5, 0.5), edgeDarkening * 0.3);
+
+          color += presenceGlow;
+        }
+
+        // ========================================
+        // RED LIGHT (Phase D only)
+        // ========================================
+        if (u_redLightActive > 0.01) {
+          vec3 redLight = vec3(255.0, 45.0, 60.0) / 255.0;
+
+          vec2 spotCenter = u_lightCenter;
+          float pulseBoost = u_pulse;
+          float anglePhase = fbm(vec2(u_time * 0.05, 0.0));
+          float isPointingAtViewer = smoothstep(0.3, 0.7, anglePhase);
+
+          vec2 toSpot = uv - spotCenter;
+          float angle = u_time * 0.08;
+          mat2 rotation = mat2(cos(angle), -sin(angle), sin(angle), cos(angle));
+          vec2 rotatedOffset = rotation * toSpot;
+
+          vec2 flowDisplacement = flowRaw * 0.08; // Red light uses uncalmed flow - it's independent
+          rotatedOffset += flowDisplacement;
+
+          float ellipseStretch = mix(2.5, 1.2, isPointingAtViewer);
+          vec2 ellipticalOffset = vec2(rotatedOffset.x * ellipseStretch, rotatedOffset.y);
+          float distToSpot = length(ellipticalOffset);
+
+          float spotRadius = mix(0.7, 0.9, isPointingAtViewer);
+          spotRadius += pulseBoost * 0.08;
+
+          float spotFalloff = 1.0 - smoothstep(0.0, spotRadius, distToSpot);
+          spotFalloff = pow(spotFalloff, 1.2);
+
+          float hotspotSize = mix(0.25, 0.15, isPointingAtViewer);
+          hotspotSize += pulseBoost * 0.03;
+
+          float hotspot = 1.0 - smoothstep(0.0, hotspotSize, distToSpot);
+          hotspot = pow(hotspot, 2.5);
+          hotspot *= (1.0 + pulseBoost * 0.2);
+
+          float fluidDensity = combined;
+          float lightTransmission = mix(0.4, 1.0, 1.0 - fluidDensity * 0.4);
+          float intensityBoost = 1.0 + pulseBoost * 0.15;
+          float spatialMask = spotFalloff * lightTransmission * (0.6 + hotspot * 0.4) * intensityBoost;
+
+          float turbulence = fbm(uv * 2.0 + flowDisplacement * 0.5 + u_time * 0.02);
+          spatialMask *= (0.9 + turbulence * 0.1);
+          spatialMask *= u_lightIntensity * u_redLightActive;
+
+          float transmission = (1.0 - opacity) * smoothstep(0.1, 0.5, spatialMask);
+
+          float redHotSpot = fbm(p * 1.5 + u_time * 0.03 + vec2(700.0));
+          redHotSpot = pow(smoothstep(0.5, 0.9, redHotSpot), 2.0);
+
+          float backIntensity = transmission * (1.1 + redHotSpot * 1.5 * smoothstep(0.2, 0.6, spatialMask));
+          vec3 backlight = redLight * backIntensity;
+
+          if (backIntensity > 0.6) {
+            backlight.g += (backIntensity - 0.6) * 0.2;
+          }
+
+          color += backlight;
+
+          float glowRadius = spatialMask * 0.08;
+          vec3 atmosphericGlow = redLight * glowRadius * (1.0 - opacity * 0.6);
+          color += atmosphericGlow;
+        }
+
+        // Film grain - fades in with transition
+        float grain = hash(gl_FragCoord.xy + u_time * 0.1);
+        grain = (grain - 0.5) * 0.04;
+        float grainMask = 0.5 + opacity * 0.5;
+        color += grain * grainMask * 0.5 * topoToLiquid;
+
+        gl_FragColor = vec4(color, 1.0);
+      }
+    `;
+
+    let program, resolutionLocation, timeLocation, mouseLocation, pulseLocation;
+    let lightCenterLocation, lightIntensityLocation, pourProgressLocation, orbCenterLocation, redLightActiveLocation, calmFactorLocation, entityStirLocation;
+
+    if (gl) {
+      function createShader(gl, type, source) {
+        const shader = gl.createShader(type);
+        gl.shaderSource(shader, source);
+        gl.compileShader(shader);
+        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+          console.error(gl.getShaderInfoLog(shader));
+          gl.deleteShader(shader);
+          return null;
+        }
+        return shader;
+      }
+
+      const vertexShader = createShader(gl, gl.VERTEX_SHADER, vertexShaderSource);
+      const fragmentShader = createShader(gl, gl.FRAGMENT_SHADER, fragmentShaderSource);
+
+      program = gl.createProgram();
+      gl.attachShader(program, vertexShader);
+      gl.attachShader(program, fragmentShader);
+      gl.linkProgram(program);
+
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+        console.error(gl.getProgramInfoLog(program));
+      }
+
+      gl.useProgram(program);
+
+      const positions = new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]);
+      const positionBuffer = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
+      gl.bufferData(gl.ARRAY_BUFFER, positions, gl.STATIC_DRAW);
+
+      const positionLocation = gl.getAttribLocation(program, 'a_position');
+      gl.enableVertexAttribArray(positionLocation);
+      gl.vertexAttribPointer(positionLocation, 2, gl.FLOAT, false, 0, 0);
+
+      resolutionLocation = gl.getUniformLocation(program, 'u_resolution');
+      timeLocation = gl.getUniformLocation(program, 'u_time');
+      mouseLocation = gl.getUniformLocation(program, 'u_mouse');
+      pulseLocation = gl.getUniformLocation(program, 'u_pulse');
+      lightCenterLocation = gl.getUniformLocation(program, 'u_lightCenter');
+      lightIntensityLocation = gl.getUniformLocation(program, 'u_lightIntensity');
+      pourProgressLocation = gl.getUniformLocation(program, 'u_pourProgress');
+      orbCenterLocation = gl.getUniformLocation(program, 'u_orbCenter');
+      redLightActiveLocation = gl.getUniformLocation(program, 'u_redLightActive');
+      calmFactorLocation = gl.getUniformLocation(program, 'u_calmFactor');
+      entityStirLocation = gl.getUniformLocation(program, 'u_entityStir');
+    }
+
+    // ============================================
+    // Animation State
+    // ============================================
+    let time = 0;
+    let isAnimating = true;
+    let lastTime = performance.now();
+    let mouseX = 0.5, mouseY = 0.5;
+    let prevMouseX = 0.5, prevMouseY = 0.5;
+    let mouseVelocity = 0;
+
+    // Pour progress (0 = in orb, 1 = fully poured)
+    let pourProgress = 0;
+    let targetPourProgress = 0;
+
+    // Red light activation
+    let redLightActive = 0;
+    let targetRedLightActive = 0;
+
+    // Calm factor (0 = turbulent, 1 = calm) - increases when all systems sync
+    let calmFactor = 0;
+    let targetCalmFactor = 0;
+
+    // Entity stir (0-1) - rises then sinks
+    let entityStir = 0;
+    let entityStirActive = false;
+    let entityStirStartTime = 0;
+    const STIR_DURATION = 8000; // Very slow - something vast moves deliberately
+
+    // Light entity state
+    let lightState = 'absent';
+    let lightStateStartTime = 0;
+    let lightIntensity = 0;
+    let lightCenterX = 0.5, lightCenterY = 0.5;
+    let lightTargetX = 0.5, lightTargetY = 0.5;
+    let entryEdge = 'top';
+    let entryOffset = 0.5;
+    let transitionDuration = 5000;
+    let detectionLevel = 0;
+    let lastMovementTime = 0;
+    let pulse = 0;
+    let pulseState = 'idle';
+    let pulseStartTime = 0;
+    let pulsePeakIntensity = 1.0;
+    let pulseDecayTime = 2000;
+    let pulseOvershoot = 1.3;
+    let pulseAttackTime = 150;
+    let pulseDelayTime = 200;
+
+    // Phase tracking
+    let currentPhase = 'A';
+    let lastScrollY = 0;
+    let scrollingDown = true;
+
+    // System sync tracking
+    let systemsLoaded = { medium: false, goodreads: false, github: false };
+    let allSystemsSynced = false;
+
+    // Heartbeat stir queue - stirs release slowly even if feeds load fast
+    let stirQueue = 0;
+    let isStirring = false;
+    const HEARTBEAT_INTERVAL = 9000; // Long pause between stirs - each presence felt fully
+
+    function queueStir() {
+      // Don't queue stirs if user has already scrolled past the bio screen
+      if (currentPhase !== 'A') return;
+
+      stirQueue++;
+      if (!isStirring) {
+        processHeartbeat();
+      }
+    }
+
+    function cancelStirs() {
+      // User has scrolled - stop beckoning
+      stirQueue = 0;
+      entityStirActive = false;
+      entityStir = 0;
+      isStirring = false;
+    }
+
+    function processHeartbeat() {
+      if (stirQueue <= 0) {
+        isStirring = false;
+        return;
+      }
+
+      isStirring = true;
+      stirQueue--;
+
+      // Trigger entity stir
+      entityStirActive = true;
+      entityStirStartTime = performance.now();
+
+      // Schedule next heartbeat after this stir completes
+      setTimeout(processHeartbeat, HEARTBEAT_INTERVAL);
+    }
+
+    function updateEntityStir(currentTime) {
+      if (!entityStirActive) {
+        entityStir = 0;
+        return;
+      }
+
+      const elapsed = currentTime - entityStirStartTime;
+      const progress = elapsed / STIR_DURATION;
+
+      if (progress >= 1.0) {
+        entityStir = 0;
+        entityStirActive = false;
+      } else {
+        // Smooth curve: rise fast, sink slow
+        entityStir = progress;
+      }
+    }
+
+    function checkAllSynced() {
+      if (systemsLoaded.medium && systemsLoaded.goodreads && systemsLoaded.github) {
+        allSystemsSynced = true;
+        targetCalmFactor = 1.0; // Liquid becomes calmer
+      }
+    }
+
+    // ============================================
+    // Scroll Handling
+    // ============================================
+    const bioScreen = document.getElementById('bioScreen');
+    const triptych = document.getElementById('triptych');
+    const stickyAvatar = document.getElementById('stickyAvatar');
+
+    function updatePhaseFromScroll() {
+      // Skip scroll handling in default mode
+      if (document.body.classList.contains('default-mode')) return;
+
+      const scrollY = window.scrollY;
+      const viewportHeight = window.innerHeight;
+      const scrollProgress = scrollY / viewportHeight;
+
+      // Track scroll direction
+      scrollingDown = scrollY > lastScrollY;
+      lastScrollY = scrollY;
+
+      // Very tight thresholds for quick transitions
+      if (scrollProgress < 0.02) {
+        // Phase A: Bio screen
+        currentPhase = 'A';
+        targetPourProgress = 0;
+        targetRedLightActive = 0; // Will fade organically via slow interpolation
+        bioScreen.classList.remove('hidden');
+        triptych.classList.remove('visible');
+        stickyAvatar.classList.remove('visible');
+      } else if (scrollProgress < 0.25) {
+        // Phase B: Pouring
+        // User has scrolled - cancel any pending stirs
+        if (currentPhase === 'A') cancelStirs();
+        currentPhase = 'B';
+        targetPourProgress = (scrollProgress - 0.02) / 0.23;
+        // Red light: 0 → 0.5 during Phase B
+        const phaseProgress = (scrollProgress - 0.02) / 0.23; // 0→1 within Phase B
+        targetRedLightActive = phaseProgress * 0.5;
+        bioScreen.classList.add('hidden');
+        triptych.classList.remove('visible');
+        stickyAvatar.classList.remove('visible');
+      } else if (scrollProgress < 0.35) {
+        // Phase C: Triptych emerging
+        // Red light: 0.5 → 1.0 during Phase C
+        currentPhase = 'C';
+        targetPourProgress = 1.0;
+        const phaseProgress = (scrollProgress - 0.25) / 0.10; // 0→1 within Phase C
+        targetRedLightActive = 0.5 + phaseProgress * 0.5;
+        bioScreen.classList.add('hidden');
+        triptych.classList.add('visible');
+        stickyAvatar.classList.add('visible');
+      } else {
+        // Phase D: Red light fully active
+        currentPhase = 'D';
+        targetPourProgress = 1.0;
+        targetRedLightActive = 1.0;
+        bioScreen.classList.add('hidden');
+        triptych.classList.add('visible');
+        stickyAvatar.classList.add('visible');
+      }
+    }
+
+    window.addEventListener('scroll', updatePhaseFromScroll);
+    updatePhaseFromScroll();
+
+    // ============================================
+    // Mouse Tracking
+    // ============================================
+    function updateMousePosition(clientX, clientY) {
+      prevMouseX = mouseX;
+      prevMouseY = mouseY;
+      mouseX = clientX / window.innerWidth;
+      mouseY = 1.0 - (clientY / window.innerHeight);
+      const dx = mouseX - prevMouseX;
+      const dy = mouseY - prevMouseY;
+      mouseVelocity = Math.sqrt(dx * dx + dy * dy);
+      if (mouseVelocity > 0.001) {
+        lastMovementTime = performance.now();
+      }
+    }
+
+    document.addEventListener('mousemove', (e) => updateMousePosition(e.clientX, e.clientY));
+    document.addEventListener('touchmove', (e) => {
+      if (e.touches.length > 0) {
+        updateMousePosition(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    });
+
+    // ============================================
+    // Light Entity State Machine
+    // ============================================
+    function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+    function easeInOutCubic(t) { return t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t+2, 3)/2; }
+    function exponentialDecay(t) { return Math.exp(-t * 2.0); }
+
+    function chooseEntryEdge() {
+      const edges = ['top', 'right', 'bottom', 'left'];
+      return edges[Math.floor(Math.random() * edges.length)];
+    }
+
+    function getEdgePosition(edge, progress) {
+      switch(edge) {
+        case 'top': return { x: entryOffset, y: -0.2 + progress * 0.7 };
+        case 'bottom': return { x: entryOffset, y: 1.2 - progress * 0.7 };
+        case 'left': return { x: -0.2 + progress * 0.7, y: entryOffset };
+        case 'right': return { x: 1.2 - progress * 0.7, y: entryOffset };
+      }
+    }
+
+    // Separate variable for smooth light intensity (not snapped)
+    let smoothLightIntensity = 0;
+
+    function updateLightEntity(currentTime) {
+      // Searchlight is only active in Phase C and D
+      // In Phase A/B: if it was visible, it withdraws organically
+      // In Phase C/D: normal state machine runs
+
+      if (currentPhase === 'A' || currentPhase === 'B') {
+        // If searchlight was active (not absent), let it withdraw organically
+        if (lightState !== 'absent' && lightState !== 'withdrawing') {
+          lightState = 'withdrawing';
+          lightStateStartTime = currentTime;
+        }
+        // If already absent or withdrawing, just stay that way
+        // The smoothLightIntensity will handle the fade
+        if (lightState === 'withdrawing' || lightState === 'absent') {
+          // Don't run the state machine - just handle withdrawal
+          pulse = 0;
+          return;
+        }
+      }
+
+      // If we were withdrawing and came back to Phase C/D, restart
+      if (lightState === 'withdrawing') {
+        lightState = 'absent';
+        lightStateStartTime = currentTime;
+      }
+
+      const elapsed = currentTime - lightStateStartTime;
+      mouseVelocity *= 0.85;
+      detectionLevel *= 0.98;
+
+      if ((lightState === 'searching' || lightState === 'investigating') &&
+          mouseVelocity > 0.002 && currentTime - lastMovementTime < 100) {
+        detectionLevel = Math.min(1.0, detectionLevel + mouseVelocity * 20);
+      }
+
+      switch(lightState) {
+        case 'absent':
+          lightIntensity = 0;
+          pulse = 0;
+          detectionLevel = 0;
+          // Stay absent for 8-15 seconds (original timing)
+          if (elapsed > 8000 + Math.random() * 7000) {
+            lightState = 'entering';
+            lightStateStartTime = currentTime;
+            transitionDuration = 5000 + Math.random() * 3000; // 5-8 seconds to enter
+            entryEdge = chooseEntryEdge();
+            entryOffset = 0.3 + Math.random() * 0.4;
+            const startPos = getEdgePosition(entryEdge, 0);
+            lightCenterX = startPos.x;
+            lightCenterY = startPos.y;
+            lightTargetX = 0.3 + Math.random() * 0.4;
+            lightTargetY = 0.3 + Math.random() * 0.4;
+          }
+          break;
+        case 'entering':
+          // SLOW fade in (5-8 seconds)
+          const enterProgress = Math.min(1.0, elapsed / transitionDuration);
+          lightIntensity = easeInOutCubic(enterProgress);
+          // Move slowly from edge toward target
+          const entryPos = getEdgePosition(entryEdge, enterProgress);
+          lightCenterX = entryPos.x + (lightTargetX - entryPos.x) * easeInOutCubic(enterProgress * 0.7);
+          lightCenterY = entryPos.y + (lightTargetY - entryPos.y) * easeInOutCubic(enterProgress * 0.7);
+          if (elapsed >= transitionDuration) {
+            lightState = 'searching';
+            lightStateStartTime = currentTime;
+          }
+          break;
+        case 'searching':
+          lightIntensity = 1.0;
+          // VERY slow wandering search pattern
+          const searchTime = currentTime * 0.0001; // Very slow
+          lightTargetX = 0.5 + Math.sin(searchTime * 1.3) * 0.2; // Smaller range
+          lightTargetY = 0.5 + Math.cos(searchTime * 0.9) * 0.2;
+          // Move GLACIALLY slow toward target
+          lightCenterX += (lightTargetX - lightCenterX) * 0.001;
+          lightCenterY += (lightTargetY - lightCenterY) * 0.001;
+          // If movement detected, switch to investigating
+          if (detectionLevel > 0.3) {
+            lightState = 'investigating';
+            lightStateStartTime = currentTime;
+            lightTargetX = mouseX;
+            lightTargetY = mouseY;
+          }
+          // Search for 15-25 seconds then leave
+          if (elapsed > 15000 + Math.random() * 10000) {
+            lightState = 'leaving';
+            lightStateStartTime = currentTime;
+            transitionDuration = 5000 + Math.random() * 3000;
+            entryEdge = chooseEntryEdge();
+            entryOffset = 0.3 + Math.random() * 0.4;
+          }
+          break;
+        case 'investigating':
+          lightIntensity = 1.0;
+          // Move VERY slowly toward where movement was detected - inevitable, not rushed
+          lightCenterX += (lightTargetX - lightCenterX) * 0.002;
+          lightCenterY += (lightTargetY - lightCenterY) * 0.002;
+          // Trigger pulse when close to investigation target
+          const distToTarget = Math.sqrt(Math.pow(lightCenterX - lightTargetX, 2) + Math.pow(lightCenterY - lightTargetY, 2));
+          if (distToTarget < 0.15 && pulseState === 'idle') {
+            // Trigger investigation pulse - subtle, not dramatic
+            pulseState = 'delay';
+            pulseStartTime = currentTime;
+            pulsePeakIntensity = 0.6 + Math.random() * 0.2; // Gentler
+            pulseDecayTime = 3000 + Math.random() * 2000; // Longer, slower
+            pulseOvershoot = 1.05 + Math.random() * 0.1; // Minimal overshoot
+            pulseAttackTime = 300; // Slower attack
+            pulseDelayTime = 500; // Longer delay
+          }
+          // Continue investigating, or if new movement detected
+          if (detectionLevel > 0.5 && currentTime - lastMovementTime < 500) {
+            // New movement - update target
+            lightTargetX = mouseX;
+            lightTargetY = mouseY;
+            lightStateStartTime = currentTime; // Reset timer
+          }
+          // Investigate for 8-15 seconds then leave (if detection low)
+          if (elapsed > 8000 + Math.random() * 7000 && detectionLevel < 0.2) {
+            lightState = 'leaving';
+            lightStateStartTime = currentTime;
+            transitionDuration = 5000 + Math.random() * 3000;
+            entryEdge = chooseEntryEdge();
+            entryOffset = 0.3 + Math.random() * 0.4;
+          }
+          break;
+        case 'leaving':
+          // SLOW fade out and exit (5-8 seconds)
+          const leaveProgress = Math.min(1.0, elapsed / transitionDuration);
+          lightIntensity = 1.0 - easeInOutCubic(leaveProgress);
+          // Directly set position along exit path
+          const exitPos = getEdgePosition(entryEdge, 1.0 - leaveProgress);
+          lightCenterX = exitPos.x;
+          lightCenterY = exitPos.y;
+          if (elapsed >= transitionDuration) {
+            lightState = 'absent';
+            lightStateStartTime = currentTime;
+            pulse = 0;
+            pulseState = 'idle';
+          }
+          break;
+      }
+      updatePulse(currentTime);
+    }
+
+    function updatePulse(currentTime) {
+      const elapsed = currentTime - pulseStartTime;
+      switch(pulseState) {
+        case 'delay':
+          pulse = 0;
+          if (elapsed >= pulseDelayTime) {
+            pulseState = 'attack';
+            pulseStartTime = currentTime;
+          }
+          break;
+        case 'attack':
+          const attackProgress = Math.min(1.0, elapsed / pulseAttackTime);
+          pulse = easeOutCubic(attackProgress) * pulseOvershoot * pulsePeakIntensity;
+          if (elapsed >= pulseAttackTime) {
+            pulseState = 'decay';
+            pulseStartTime = currentTime;
+          }
+          break;
+        case 'decay':
+          const decayProgress = elapsed / pulseDecayTime;
+          pulse = (pulseOvershoot * pulsePeakIntensity) * exponentialDecay(decayProgress);
+          if (pulse < 0.01 || elapsed >= pulseDecayTime * 3) {
+            pulse = 0;
+            pulseState = 'idle';
+          }
+          break;
+        default:
+          pulse = 0;
+      }
+    }
+
+    // ============================================
+    // Render Loop
+    // ============================================
+    function render() {
+      if (!isAnimating || !webglEnabled || document.body.classList.contains('default-mode')) {
+        requestAnimationFrame(render);
+        return;
+      }
+
+      const currentTime = performance.now();
+      lastTime = currentTime;
+      time += 0.016;
+
+      // Smooth interpolation
+      pourProgress += (targetPourProgress - pourProgress) * 0.06;
+
+      // Red light: fast attack, slow organic decay
+      const redLightDelta = targetRedLightActive - redLightActive;
+      if (redLightDelta > 0) {
+        // Fading in - responsive to scroll
+        redLightActive += redLightDelta * 0.06;
+      } else {
+        // Fading out - slow, organic, inevitable
+        redLightActive += redLightDelta * 0.008;
+      }
+
+      // Smooth light intensity (organic fade when withdrawing)
+      const targetLightIntensity = (lightState === 'withdrawing') ? 0 : lightIntensity;
+      const intensityDelta = targetLightIntensity - smoothLightIntensity;
+      if (intensityDelta > 0) {
+        // Fading in - follow the state machine responsively
+        smoothLightIntensity += intensityDelta * 0.05;
+      } else {
+        // Fading out / withdrawing - very slow, organic
+        smoothLightIntensity += intensityDelta * 0.008;
+      }
+
+      calmFactor += (targetCalmFactor - calmFactor) * 0.02; // Slow transition to calm
+
+      // Update entity stir animation
+      updateEntityStir(currentTime);
+
+      updateLightEntity(currentTime);
+
+      gl.uniform2f(resolutionLocation, canvas.width, canvas.height);
+      gl.uniform1f(timeLocation, time);
+      gl.uniform2f(mouseLocation, mouseX, mouseY);
+      gl.uniform1f(pulseLocation, pulse);
+      gl.uniform2f(lightCenterLocation, lightCenterX, lightCenterY);
+      gl.uniform1f(lightIntensityLocation, smoothLightIntensity);
+      gl.uniform1f(pourProgressLocation, pourProgress);
+      gl.uniform2f(orbCenterLocation, 0.5, 0.58);
+      gl.uniform1f(redLightActiveLocation, redLightActive);
+      gl.uniform1f(calmFactorLocation, calmFactor);
+      gl.uniform1f(entityStirLocation, entityStir);
+
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      requestAnimationFrame(render);
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      isAnimating = !document.hidden;
+      if (isAnimating) {
+        lastTime = performance.now();
+        requestAnimationFrame(render);
+      }
+    });
+
+    lightStateStartTime = performance.now();
+    if (webglEnabled) {
+      render();
+    }
+
+    // ============================================
+    // Toggle Mode
+    // ============================================
+    const toggleBtn = document.getElementById('toggleMode');
+    toggleBtn.addEventListener('click', () => {
+      document.body.classList.toggle('default-mode');
+      toggleBtn.textContent = document.body.classList.contains('default-mode') ? 'WebGL' : 'Default';
+    });
+
+    // ============================================
+    // Feed Loaders
+    // ============================================
+    // Strip HTML and truncate text
+    function stripHtml(html) {
+      const tmp = document.createElement('div');
+      tmp.innerHTML = html;
+      return tmp.textContent || tmp.innerText || '';
+    }
+
+    function truncate(str, len) {
+      if (str.length <= len) return str;
+      return str.slice(0, len).trim() + '…';
+    }
+
+    async function loadMediumPosts() {
+      try {
+        const r = await fetch("https://api.rss2json.com/v1/api.json?rss_url=https://medium.com/feed/sadasant");
+        const d = await r.json();
+        const posts = d.items?.slice(0, 3) || [];
+        document.getElementById("medium-posts").innerHTML = posts.length ? posts.map(p => {
+          const excerpt = truncate(stripHtml(p.description), 120);
+          return `
+            <div class="card">
+              <a href="${p.link}">${p.title}</a>
+              <div class="meta">
+                <span class="card-excerpt">${excerpt}</span>
+                <span class="card-date">${new Date(p.pubDate).toLocaleDateString()}</span>
+              </div>
+            </div>
+          `;
+        }).join("") : '<div class="card"><span class="meta">No posts found</span></div>';
+        systemsLoaded.medium = true;
+        queueStir();
+        checkAllSynced();
+      } catch(e) {
+        document.getElementById("medium-posts").innerHTML = '<div class="card"><span class="meta">Could not load</span></div>';
+        systemsLoaded.medium = true;
+        checkAllSynced();
+      }
+    }
+
+    async function loadGoodreadsUpdates() {
+      try {
+        const r = await fetch("https://api.rss2json.com/v1/api.json?rss_url=https://www.goodreads.com/user/updates_rss/154858063-daniel-rodriguez");
+        const d = await r.json();
+        const books = d.items?.slice(0, 3) || [];
+        document.getElementById("goodreads-updates").innerHTML = books.length ? books.map(b => {
+          // Parse the Goodreads title format: "Book Title | Author Name"
+          const parts = b.title.split('|');
+          const bookTitle = parts[0]?.trim() || b.title;
+          const author = parts[1]?.trim() || '';
+
+          // Try to extract book cover from description HTML
+          const imgMatch = b.description?.match(/<img[^>]+src="([^"]+)"/);
+          const coverUrl = imgMatch ? imgMatch[1] : null;
+
+          return `
+            <div class="card book-card">
+              ${coverUrl ? `<img src="${coverUrl}" alt="${bookTitle}" class="book-cover">` : ''}
+              <div class="book-info">
+                <span class="book-title">${bookTitle}</span>
+                ${author ? `<span class="book-author">${author}</span>` : ''}
+                <span class="card-date">${new Date(b.pubDate).toLocaleDateString()}</span>
+              </div>
+            </div>
+          `;
+        }).join("") : '<div class="card"><span class="meta">No updates found</span></div>';
+        systemsLoaded.goodreads = true;
+        queueStir();
+        checkAllSynced();
+      } catch(e) {
+        document.getElementById("goodreads-updates").innerHTML = '<div class="card"><span class="meta">Could not load</span></div>';
+        systemsLoaded.goodreads = true;
+        checkAllSynced();
+      }
+    }
+
+    async function loadGitHubRepos() {
+      try {
+        // Search for commits by user across all repos (historic data)
+        const searchRes = await fetch(
+          "https://api.github.com/search/commits?q=author:sadasant&sort=author-date&order=desc&per_page=100",
+          { headers: { 'Accept': 'application/vnd.github.cloak-preview' } }
+        );
+        const searchData = await searchRes.json();
+
+        if (searchData.items && searchData.items.length > 0) {
+          // Count commits per repo
+          const repoCommits = {};
+          const repoMeta = {};
+
+          for (const item of searchData.items) {
+            const repoName = item.repository.full_name;
+            repoCommits[repoName] = (repoCommits[repoName] || 0) + 1;
+
+            if (!repoMeta[repoName]) {
+              repoMeta[repoName] = {
+                name: repoName,
+                url: item.repository.html_url,
+                description: item.repository.description
+              };
+            }
+          }
+
+          // Sort by commit count and take top 12 for compact display
+          const topRepos = Object.entries(repoCommits)
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 12)
+            .map(([name, count]) => ({ ...repoMeta[name], commits: count }));
+
+          document.getElementById("github-activity").innerHTML = `
+            <div class="repo-grid">
+              ${topRepos.map(repo => {
+                const displayName = repo.name.split('/')[1] || repo.name;
+                const owner = repo.name.split('/')[0];
+                const isOwn = owner.toLowerCase() === 'sadasant';
+                return `
+                  <a href="${repo.url}" class="repo-chip">
+                    <span class="repo-name">${displayName}</span>
+                    <span class="repo-meta">${isOwn ? '' : owner + ' · '}${repo.commits}</span>
+                  </a>
+                `;
+              }).join("")}
+            </div>
+          `;
+        } else {
+          // Fallback: show own repos by stars
+          const reposRes = await fetch("https://api.github.com/users/sadasant/repos?sort=stars&per_page=20");
+          const repos = await reposRes.json();
+          const topRepos = repos
+            .filter(repo => !repo.fork && repo.stargazers_count > 0)
+            .slice(0, 12);
+
+          document.getElementById("github-activity").innerHTML = topRepos.length ? `
+            <div class="repo-grid">
+              ${topRepos.map(repo => `
+                <a href="${repo.html_url}" class="repo-chip">
+                  <span class="repo-name">${repo.name}</span>
+                  <span class="repo-meta">★ ${repo.stargazers_count}</span>
+                </a>
+              `).join("")}
+            </div>
+          ` : '<div class="card"><span class="meta">No public repos</span></div>';
+        }
+
+        systemsLoaded.github = true;
+        queueStir();
+        checkAllSynced();
+      } catch(e) {
+        console.error('GitHub load error:', e);
+        document.getElementById("github-activity").innerHTML = '<div class="card"><span class="meta">Could not load</span></div>';
+        systemsLoaded.github = true;
+        checkAllSynced();
+      }
+    }
+
+    loadMediumPosts();
+    loadGoodreadsUpdates();
+    loadGitHubRepos();
+
+    // Spam-resistant email assembly
+    (function() {
+      const emailLink = document.getElementById('email-link');
+      const parts = ['sadasant', 'pm', 'me'];
+      const assembled = parts[0] + '@' + parts[1] + '.' + parts[2];
+      emailLink.href = 'mailto:' + assembled;
+      emailLink.title = assembled;
+    })();
+
+    // ============================================
+    // Triptych column "piano note" effect
+    // Fast attack on click, slow decay
+    // ============================================
+    document.querySelectorAll('.triptych-column').forEach(column => {
+      let decayTimeout = null;
+
+      column.addEventListener('click', (e) => {
+        // Don't trigger if clicking a link
+        if (e.target.tagName === 'A') return;
+
+        // Clear any pending decay
+        if (decayTimeout) clearTimeout(decayTimeout);
+
+        // Strike the note (fast attack)
+        column.classList.add('struck');
+
+        // Begin decay after a moment
+        decayTimeout = setTimeout(() => {
+          column.classList.remove('struck');
+        }, 800); // Hold for 800ms before slow fade out
+      });
+    });
+  </script>
+</body>
+</html>
