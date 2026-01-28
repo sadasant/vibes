@@ -798,6 +798,7 @@
         position: relative;
         min-height: var(--vh-full);
         height: auto;
+        transition: opacity 0.3s ease;
       }
 
       /* Add breathing room at top of triptych on mobile */
@@ -806,7 +807,12 @@
       }
 
       .bio-screen.hidden {
-        display: none;
+        /* Don't use display:none on mobile - causes layout shift during scroll */
+        /* Let bio-screen stay in flow; user naturally scrolls past it */
+        /* Optional: fade it slightly as user scrolls away */
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.3s ease;
       }
 
       /* Triptych always visible on mobile - natural scroll flow */
